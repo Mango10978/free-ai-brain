@@ -84,12 +84,13 @@ $("test").addEventListener("click",async()=>{
 });
 $("form").addEventListener("submit",async event=>{
  event.preventDefault();const message=$("prompt").value.trim();if(!message)return;
+ const requestMode=mode,requestProvider=$("provider").value;
  if($("chat").querySelector(".welcome"))$("chat").replaceChildren();
  addMessage("user",message);history.push({role:"user",content:message});$("prompt").value="";busy(true);
  $("chatStatus").textContent="KIRA 正在思考…";
  try{
-  const data=await responseData(await fetchTimed("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:mode,provider:$("provider").value,messages:history})},52000));
-  if(mode==="debate"){
+  const data=await responseData(await fetchTimed("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:requestMode,provider:requestProvider,messages:history})},52000));
+  if(requestMode==="debate"){
    const combined=data.answers.map(a=>"["+a.provider+" · "+a.model+"]\n"+a.text).join("\n\n──────────\n\n");
    addMessage("assistant",combined,"多模型讨论 · "+data.answers.length+" 个模型回复");history.push({role:"assistant",content:combined});
    if(data.failed&&data.failed.length)$("chatStatus").textContent="部分模型失败："+data.failed.join("；");
