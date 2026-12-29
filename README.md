@@ -1,4 +1,4 @@
-# 基拉 KIRA V2.0
+# 基拉 KIRA V2.2
 
 KIRA is a mobile-friendly multi-provider AI workspace built on Cloudflare Workers and static assets.
 
@@ -62,6 +62,28 @@ Use provider IDs openai, gemini, groq, deepseek, or openrouter to select one pro
 
 ### POST /api/test/openai
 Change the final path segment to gemini, groq, deepseek, or openrouter to test a provider. This performs a real upstream API request and may consume provider quota.
+
+
+### OpenAI-compatible API (for Muse and other clients)
+
+KIRA exposes an OpenAI-style API. Configure the following in Muse:
+
+- Base URL: `https://free-ai-brain.huangbaoqiang1097.workers.dev/v1`
+- API key: the value stored in Cloudflare as `KIRA_API_KEY`
+- Model: `kira-auto` (automatic provider fallback), or a configured provider ID such as `openai`, `gemini`, `groq`, `deepseek`, or `openrouter`
+- Chat endpoint: `POST /v1/chat/completions`
+- Model list: `GET /v1/models`
+- Streaming: currently disabled; set `stream=false`
+
+Add `KIRA_API_KEY` as a Cloudflare Worker Secret before connecting Muse. Send it as `Authorization: Bearer YOUR_KIRA_API_KEY`. This access key is separate from provider keys. Never put any secret value in GitHub or share it in a public message.
+
+Example request:
+```bash
+curl https://free-ai-brain.huangbaoqiang1097.workers.dev/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_KIRA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"kira-auto","messages":[{"role":"user","content":"你好，基拉"}],"stream":false}'
+```
 
 ## Local development
 
