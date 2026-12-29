@@ -88,9 +88,9 @@ function cleanMessages(body) {
   return messages;
 }
 
-async function fetchWithTimeout(url, options) {
+async function fetchWithTimeout(url, options, timeoutMs) {
   const controller = new AbortController();
-  const timeout = setTimeout(function () { controller.abort(); }, 30000);
+  const timeout = setTimeout(function () { controller.abort(); }, timeoutMs || 18000);
   try {
     return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
   } catch (error) {
@@ -103,7 +103,7 @@ async function fetchWithTimeout(url, options) {
   }
 }
 
-async function callProvider(id, env, messages, systemPrompt) {
+async function callProvider(id, env, messages, systemPrompt, timeoutMs) {
   const provider = PROVIDERS[id];
   if (!provider) throw new Error("不支持的模型：" + id);
   const key = env[provider.key];
@@ -129,7 +129,7 @@ async function callProvider(id, env, messages, systemPrompt) {
         contents: contents,
         generationConfig: { temperature: 0.5, maxOutputTokens: 2048 }
       })
-    });
+    }, timeoutMs);
   } else {
     const endpoint = provider.url;
     const headers = {
@@ -149,7 +149,7 @@ async function callProvider(id, env, messages, systemPrompt) {
         temperature: 0.5,
         max_tokens: 2048
       })
-    });
+    }, timeoutMs);
   }
 
   const payload = await response.json().catch(function () { return {}; });
@@ -213,7 +213,7 @@ async function handleChat(request, env) {
   if (mode === "debate") {
     const chosen = available.slice(0, 3);
     const results = await Promise.allSettled(chosen.map(function (item) {
-      return callProvider(item.id, env, messages, systemPrompt);
+      return callProvider(item.id, env, messages, systemPrompt, 22000);
     }));
     const answers = results.filter(function (item) {
       return item.status === "fulfilled";
@@ -244,9 +244,12 @@ async function handleChat(request, env) {
   }
 
   const failures = [];
+  const deadline = Date.now() + 45000;
   for (const item of candidates) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 1000) break;
     try {
-      const result = await callProvider(item.id, env, messages, systemPrompt);
+      const result = await callProvider(item.id, env, messages, systemPrompt, Math.min(18000, remaining));
       return json({
         mode: mode,
         provider: result.provider,

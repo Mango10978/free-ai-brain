@@ -41,6 +41,13 @@ function addMessage(role,content,meta,error){
  $("chat").appendChild(node);$("chat").scrollTop=$("chat").scrollHeight;
 }
 function busy(value,label){$("send").disabled=value;$("test").disabled=value;$("send").textContent=value?(label||"处理中…"):"发送 ↗";}
+async function fetchTimed(url,options,timeoutMs){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs||50000);
+ try{return await fetch(url,Object.assign({},options,{signal:controller.signal}));}
+ catch(error){if(error&&error.name==="AbortError")throw new Error("请求等待超时，请检查网络或稍后重试。");throw error;}
+ finally{clearTimeout(timer);}
+}
 async function responseData(response){
  const data=await response.json().catch(()=>({}));
  if(!response.ok){let message=data.error||"请求失败（HTTP "+response.status+"）";if(Array.isArray(data.details)&&data.details.length)message+="\n"+data.details.join("\n");throw new Error(message);}
@@ -49,7 +56,7 @@ async function responseData(response){
 async function health(){
  $("status").textContent="正在检查…";
  try{
-  const data=await responseData(await fetch("/api/health",{cache:"no-store"}));
+  const data=await responseData(await fetchTimed("/api/health",{cache:"no-store"},6000));
   providers=Array.isArray(data.providers)?data.providers:[];
   $("status").textContent=providers.length+" 个模型已配置 · "+data.version;
   $("providers").replaceChildren();
@@ -71,18 +78,19 @@ $("refresh").addEventListener("click",health);
 $("test").addEventListener("click",async()=>{
  const id=$("provider").value;if(id==="auto"){addMessage("assistant","请先选择一个具体模型，再测试连接。","连接测试");return;}
  busy(true,"测试中…");$("chatStatus").textContent="正在向 "+id+" 发送真实测试请求…";
- try{const data=await responseData(await fetch("/api/test/"+encodeURIComponent(id),{method:"POST",headers:{"content-type":"application/json"},body:"{}"}));addMessage("assistant",data.reply,data.provider+" · "+data.model+" · 连接成功");$("chatStatus").textContent="模型测试成功。";}
+ try{const data=await responseData(await fetchTimed("/api/test/"+encodeURIComponent(id),{method:"POST",headers:{"content-type":"application/json"},body:"{}"},30000));addMessage("assistant",data.reply,data.provider+" · "+data.model+" · 连接成功");$("chatStatus").textContent="模型测试成功。";}
  catch(error){addMessage("assistant",error.message,"连接测试失败",true);$("chatStatus").textContent="请检查密钥、额度、模型名称及 Worker 日志。";}
  finally{busy(false);}
 });
 $("form").addEventListener("submit",async event=>{
  event.preventDefault();const message=$("prompt").value.trim();if(!message)return;
+ const requestMode=mode,requestProvider=$("provider").value;
  if($("chat").querySelector(".welcome"))$("chat").replaceChildren();
  addMessage("user",message);history.push({role:"user",content:message});$("prompt").value="";busy(true);
  $("chatStatus").textContent="KIRA 正在思考…";
  try{
-  const data=await responseData(await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:mode,provider:$("provider").value,messages:history})}));
-  if(mode==="debate"){
+  const data=await responseData(await fetchTimed("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:requestMode,provider:requestProvider,messages:history})},52000));
+  if(requestMode==="debate"){
    const combined=data.answers.map(a=>"["+a.provider+" · "+a.model+"]\n"+a.text).join("\n\n──────────\n\n");
    addMessage("assistant",combined,"多模型讨论 · "+data.answers.length+" 个模型回复");history.push({role:"assistant",content:combined});
    if(data.failed&&data.failed.length)$("chatStatus").textContent="部分模型失败："+data.failed.join("；");
@@ -92,7 +100,7 @@ $("form").addEventListener("submit",async event=>{
    $("chatStatus").textContent=data.fallback&&data.fallback.length?"已自动切换模型；此前失败："+data.fallback.join("；"):"回复完成。";
   }
   if(history.length>20)history=history.slice(-20);
- }catch(error){addMessage("assistant",error.message,"AI 调用失败",true);$("chatStatus").textContent="没有收到模型回复，请检查配置后重试。";}
+ }catch(error){if(history.length&&history[history.length-1].role==="user"&&history[history.length-1].content===message)history.pop();addMessage("assistant",error.message,"AI 调用失败",true);$("chatStatus").textContent="没有收到模型回复，请检查配置后重试。";}
  finally{busy(false);}
 });
 health();
