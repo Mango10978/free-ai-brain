@@ -1,120 +1,100 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#10131b">
-  <meta name="description" content="Free AI Brain - multi-model AI workspace">
-  <title>Free AI Brain</title>
-  <style>
-    :root{color-scheme:dark;--bg:#10131b;--panel:#191e29;--panel2:#202737;--line:#30394b;--text:#edf1f8;--muted:#9aa6ba;--accent:#8ba7ff;--good:#64d6a1;--bad:#ff8585}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202a42 0,#10131b 48%);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
-    .wrap{max-width:900px;margin:auto;padding:22px 16px 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
-    .brand{display:flex;align-items:center;gap:11px}.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#91aaff,#735fe5);display:grid;place-items:center;font-size:21px;font-weight:800;color:#10131b}
-    h1{font-size:19px;margin:0}.sub{font-size:12px;color:var(--muted)}.status{font-size:12px;color:var(--muted);text-align:right}
-    .panel{background:rgba(25,30,41,.92);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 12px 35px #0002}
-    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mode{border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:9px 13px;border-radius:999px;font-size:13px}
-    .mode.active{background:#293657;color:#dce5ff;border-color:#7189d8}.providers{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.chip{font-size:11px;border:1px solid var(--line);padding:5px 9px;border-radius:999px;color:var(--muted)}.chip.on{color:var(--good);border-color:#376d59}
-    .chat{min-height:310px;max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 1px}.welcome{margin:auto;text-align:center;color:var(--muted);max-width:440px;padding:45px 12px}.welcome strong{display:block;color:var(--text);font-size:19px;margin-bottom:8px}
-    .msg{max-width:88%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#34466e}.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}.meta{font-size:11px;color:var(--muted);margin-bottom:5px}
-    textarea{width:100%;min-height:82px;resize:vertical;border:1px solid var(--line);border-radius:13px;background:#111722;color:var(--text);padding:12px;font:inherit;outline:none}textarea:focus{border-color:#8299ed}
-    .sendrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.hint{font-size:11px;color:var(--muted)}button.send{border:0;border-radius:12px;background:#8ba7ff;color:#111827;font-weight:700;padding:11px 20px;font-size:14px}button:disabled{opacity:.5}
-    .notice{font-size:12px;color:var(--muted);margin-top:12px}.error{color:var(--bad)}.answer{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-    @media(max-width:520px){.wrap{padding:16px 12px 25px}.panel{padding:13px}.chat{min-height:270px;max-height:50vh}.msg{max-width:95%}.status{max-width:125px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1220">
+<meta name="description" content="基拉 KIRA 多模型 AI 工作台">
+<title>基拉 KIRA · 多模型 AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1220;--panel:#151d2d;--panel2:#1d2940;--line:#2b3a55;--text:#edf3ff;--muted:#9baac2;--accent:#91adff;--good:#65d9a5;--bad:#ff9292}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1c2b49 0,#0d1220 55%);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,select,textarea{font:inherit}.wrap{max-width:960px;margin:auto;padding:20px 15px 34px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(140deg,#a8bdff,#7866eb);display:grid;place-items:center;color:#111a2c;font-size:23px;font-weight:900}h1{font-size:21px;line-height:1.2;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:4px}.status{font-size:12px;color:var(--muted);text-align:right}
+.panel{background:rgba(21,29,45,.94);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:13px;box-shadow:0 12px 35px #0002}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mode,.ghost,.test{border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:9px 13px;border-radius:11px;font-size:13px}.mode.active{background:#2b3c60;color:#e5edff;border-color:#7895e5}.tools{display:flex;gap:8px;margin-left:auto}.test{color:#dce6ff}.modelrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:13px}.modelrow label{font-size:12px;color:var(--muted)}select{min-width:160px;max-width:100%;background:#101827;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 11px}.providers{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.chip{font-size:11px;border:1px solid var(--line);padding:5px 9px;border-radius:999px;color:var(--muted)}.chip.on{color:var(--good);border-color:#376d59}
+.chat{min-height:330px;max-height:57vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 1px}.welcome{margin:auto;text-align:center;color:var(--muted);max-width:470px;padding:48px 12px}.welcome strong{display:block;color:var(--text);font-size:21px;margin-bottom:8px}.msg{max-width:90%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#354b78}.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}.meta{font-size:11px;color:#aab9d3;margin-bottom:6px}
+textarea{width:100%;min-height:88px;resize:vertical;border:1px solid var(--line);border-radius:13px;background:#101827;color:var(--text);padding:12px;outline:none}textarea:focus{border-color:#829be9}.sendrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.hint,.notice{font-size:12px;color:var(--muted)}button.send{border:0;border-radius:12px;background:#91adff;color:#101827;font-weight:800;padding:11px 21px;font-size:14px}button:disabled{opacity:.5}.error{color:var(--bad)}.notice{margin-top:11px}.foot{text-align:center;color:#74839d;font-size:11px;padding:4px 8px}
+@media(max-width:540px){.wrap{padding:14px 11px 24px}.panel{padding:12px}.chat{min-height:285px;max-height:52vh}.msg{max-width:96%}.status{max-width:125px}.modelrow select{flex:1;min-width:0}.tools{margin-left:0}}
+</style>
 </head>
-<body>
-  <main class="wrap">
-    <header class="top">
-      <div class="brand"><div class="logo">B</div><div><h1>Free AI Brain</h1><div class="sub">多模型 AI 工作台 · V1.0</div></div></div>
-      <div class="status" id="status">正在检查服务…</div>
-    </header>
-    <section class="panel">
-      <div class="toolbar">
-        <button class="mode active" data-mode="auto">智能自动模式</button>
-        <button class="mode" data-mode="debate">AI 集体讨论</button>
-      </div>
-      <div class="providers" id="providers"><span class="chip">正在读取模型配置…</span></div>
-      <div class="notice">自动模式按配置顺序尝试可用模型；集体讨论模式最多并行调用 3 个已配置模型。</div>
-    </section>
-    <section class="panel">
-      <div class="chat" id="chat" aria-live="polite">
-        <div class="welcome"><strong>你好，我是 Free AI Brain</strong>输入问题，开始使用已配置的 AI 模型。首次使用需先在 Cloudflare 设置模型 API 密钥。</div>
-      </div>
-      <form id="form">
-        <textarea id="prompt" maxlength="12000" placeholder="输入你的问题…" required></textarea>
-        <div class="sendrow"><span class="hint">请勿输入密码、银行卡等敏感信息</span><button class="send" id="send" type="submit">发送 ↗</button></div>
-      </form>
-    </section>
-    <div class="notice">提示：本网页不会保存聊天记录。API 密钥只保存在 Cloudflare Worker Secrets，不会发送到浏览器。</div>
-  </main>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="logo">K</div><div><h1>基拉 KIRA</h1><div class="sub">多模型 AI 智能工作台 · V2.0</div></div></div><div class="status" id="status">正在连接服务…</div></header>
+<section class="panel">
+<div class="toolbar"><button class="mode active" data-mode="auto" type="button">智能自动</button><button class="mode" data-mode="debate" type="button">多模型讨论</button><div class="tools"><button class="test" id="test" type="button">测试所选模型</button><button class="ghost" id="refresh" type="button">刷新状态</button></div></div>
+<div class="modelrow"><label for="provider">调用模型</label><select id="provider"><option value="auto">自动选择 / 故障切换</option></select></div>
+<div class="providers" id="providers"><span class="chip">正在读取模型配置…</span></div>
+<div class="notice" id="providerNote">自动模式会按优先顺序尝试已配置模型；讨论模式最多同时调用 3 个模型。</div>
+</section>
+<section class="panel"><div class="chat" id="chat" aria-live="polite"><div class="welcome"><strong>你好，我是基拉 KIRA</strong>选择模型或使用智能自动模式，输入问题开始对话。</div></div>
+<form id="form"><textarea id="prompt" maxlength="10000" placeholder="输入你的问题…" required></textarea><div class="sendrow"><span class="hint">不要输入密码、银行卡等敏感信息</span><button class="send" id="send" type="submit">发送 ↗</button></div></form>
+<div class="notice" id="chatStatus">聊天记录只保存在当前页面，刷新后清空。API 密钥保存在 Cloudflare 服务端。</div></section>
+<div class="foot">KIRA V2.0 · OpenAI GPT · Gemini · Groq · DeepSeek · OpenRouter</div>
+</main>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  let mode = "auto";
-  const history = [];
-  const esc = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function addMessage(role, content, meta) {
-    const node = document.createElement("div");
-    node.className = "msg " + role;
-    node.innerHTML = (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') + esc(content);
-    $("chat").appendChild(node);
-    $("chat").scrollTop = $("chat").scrollHeight;
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+let mode="auto",history=[],providers=[];
+function addMessage(role,content,meta,error){
+ const node=document.createElement("div");node.className="msg "+role;
+ if(meta){const label=document.createElement("div");label.className="meta";label.textContent=meta;node.appendChild(label);}
+ const body=document.createElement("div");body.textContent=String(content||"");if(error)body.className="error";node.appendChild(body);
+ $("chat").appendChild(node);$("chat").scrollTop=$("chat").scrollHeight;
+}
+function busy(value,label){$("send").disabled=value;$("test").disabled=value;$("send").textContent=value?(label||"处理中…"):"发送 ↗";}
+async function responseData(response){
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){let message=data.error||"请求失败（HTTP "+response.status+"）";if(Array.isArray(data.details)&&data.details.length)message+="\n"+data.details.join("\n");throw new Error(message);}
+ return data;
+}
+async function health(){
+ $("status").textContent="正在检查…";
+ try{
+  const data=await responseData(await fetch("/api/health",{cache:"no-store"}));
+  providers=Array.isArray(data.providers)?data.providers:[];
+  $("status").textContent=providers.length+" 个模型已配置 · "+data.version;
+  $("providers").replaceChildren();
+  if(providers.length){providers.forEach(p=>{const chip=document.createElement("span");chip.className="chip on";chip.textContent=p.name+" · "+p.model;$("providers").appendChild(chip);});}
+  else{const chip=document.createElement("span");chip.className="chip";chip.textContent="尚未配置模型密钥";$("providers").appendChild(chip);}
+  const select=$("provider"),current=select.value;select.replaceChildren();
+  const auto=document.createElement("option");auto.value="auto";auto.textContent="自动选择 / 故障切换";select.appendChild(auto);
+  providers.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name+" · "+p.model;select.appendChild(option);});
+  if(Array.from(select.options).some(o=>o.value===current))select.value=current;
+  $("providerNote").textContent=providers.length?"已配置不等于实时可用；点击“测试所选模型”可进行真实 API 请求。":"尚无模型密钥。请在 Cloudflare Worker Secrets 添加至少一个模型密钥。";
+ }catch(error){$("status").textContent="服务连接失败";$("providers").textContent=error.message;}
+}
+document.querySelectorAll(".mode").forEach(button=>button.addEventListener("click",()=>{
+ mode=button.dataset.mode;document.querySelectorAll(".mode").forEach(item=>item.classList.toggle("active",item===button));
+ $("provider").disabled=mode==="debate";
+ $("providerNote").textContent=mode==="debate"?"讨论模式调用最多 3 个已配置模型，分别展示回答。":"自动模式可故障切换，也可指定单一模型。";
+}));
+$("refresh").addEventListener("click",health);
+$("test").addEventListener("click",async()=>{
+ const id=$("provider").value;if(id==="auto"){addMessage("assistant","请先选择一个具体模型，再测试连接。","连接测试");return;}
+ busy(true,"测试中…");$("chatStatus").textContent="正在向 "+id+" 发送真实测试请求…";
+ try{const data=await responseData(await fetch("/api/test/"+encodeURIComponent(id),{method:"POST",headers:{"content-type":"application/json"},body:"{}"}));addMessage("assistant",data.reply,data.provider+" · "+data.model+" · 连接成功");$("chatStatus").textContent="模型测试成功。";}
+ catch(error){addMessage("assistant",error.message,"连接测试失败",true);$("chatStatus").textContent="请检查密钥、额度、模型名称及 Worker 日志。";}
+ finally{busy(false);}
+});
+$("form").addEventListener("submit",async event=>{
+ event.preventDefault();const message=$("prompt").value.trim();if(!message)return;
+ if($("chat").querySelector(".welcome"))$("chat").replaceChildren();
+ addMessage("user",message);history.push({role:"user",content:message});$("prompt").value="";busy(true);
+ $("chatStatus").textContent="KIRA 正在思考…";
+ try{
+  const data=await responseData(await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:mode,provider:$("provider").value,messages:history})}));
+  if(mode==="debate"){
+   const combined=data.answers.map(a=>"["+a.provider+" · "+a.model+"]\n"+a.text).join("\n\n──────────\n\n");
+   addMessage("assistant",combined,"多模型讨论 · "+data.answers.length+" 个模型回复");history.push({role:"assistant",content:combined});
+   if(data.failed&&data.failed.length)$("chatStatus").textContent="部分模型失败："+data.failed.join("；");
+   else $("chatStatus").textContent="讨论完成。";
+  }else{
+   addMessage("assistant",data.text,data.provider+" · "+data.model);history.push({role:"assistant",content:data.text});
+   $("chatStatus").textContent=data.fallback&&data.fallback.length?"已自动切换模型；此前失败："+data.fallback.join("；"):"回复完成。";
   }
-  async function health() {
-    try {
-      const r = await fetch("/api/health");
-      const d = await r.json();
-      $("status").textContent = d.providers.length ? d.providers.length + " 个模型已配置" : "等待配置 API 密钥";
-      $("providers").innerHTML = d.providers.length
-        ? d.providers.map(p => '<span class="chip on">' + esc(p.name) + ' · ' + esc(p.model) + '</span>').join("")
-        : '<span class="chip">Groq</span><span class="chip">Gemini</span><span class="chip">OpenRouter</span><span class="chip">DeepSeek</span><span class="chip">尚未配置密钥</span>';
-    } catch {
-      $("status").textContent = "服务连接失败";
-      $("providers").innerHTML = '<span class="chip">无法读取服务状态</span>';
-    }
-  }
-  document.querySelectorAll(".mode").forEach(button => button.addEventListener("click", () => {
-    mode = button.dataset.mode;
-    document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b === button));
-  }));
-  $("form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const message = $("prompt").value.trim();
-    if (!message) return;
-    if ($("chat").querySelector(".welcome")) $("chat").innerHTML = "";
-    addMessage("user", message);
-    history.push({ role: "user", content: message });
-    $("prompt").value = "";
-    $("send").disabled = true;
-    $("send").textContent = "处理中…";
-    try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode, messages: history })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "请求失败");
-      if (mode === "debate") {
-        const combined = data.answers.map(a => "[" + a.provider + " · " + a.model + "]\n" + a.text).join("\n\n──────────\n\n");
-        addMessage("assistant", combined, "AI 集体讨论 · " + data.answers.length + " 个模型回复");
-        history.push({ role: "assistant", content: combined });
-      } else {
-        addMessage("assistant", data.text, data.provider + " · " + data.model);
-        history.push({ role: "assistant", content: data.text });
-      }
-      if (history.length > 20) history.splice(0, history.length - 20);
-    } catch (error) {
-      addMessage("assistant", error.message, "服务提示");
-    } finally {
-      $("send").disabled = false;
-      $("send").textContent = "发送 ↗";
-      $("prompt").focus();
-    }
-  });
-  health();
+  if(history.length>20)history=history.slice(-20);
+ }catch(error){addMessage("assistant",error.message,"AI 调用失败",true);$("chatStatus").textContent="没有收到模型回复，请检查配置后重试。";}
+ finally{busy(false);}
+});
+health();
 })();
-</script>
-</body>
-</html>
+</script></body></html>
