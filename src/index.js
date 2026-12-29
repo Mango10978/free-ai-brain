@@ -20,7 +20,7 @@ const PROVIDERS = {
     key: "GEMINI_API_KEY",
     url: "https://generativelanguage.googleapis.com/v1beta/models",
     model: "GEMINI_MODEL",
-    defaultModel: "gemini-2.0-flash",
+    defaultModel: "gemini-3.8-flash",
     format: "gemini"
   },
   groq: {
