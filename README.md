@@ -1,87 +1,80 @@
-# Free AI Brain V1.0
+# 基拉 KIRA V2.0
 
-A mobile-friendly multi-provider AI workspace built with Cloudflare Workers and static assets.
+KIRA is a mobile-friendly multi-provider AI workspace built on Cloudflare Workers and static assets.
 
 ## Features
+- iPhone Safari responsive chat interface.
+- Smart Auto mode with provider fallback.
+- Select a specific configured provider.
+- Multi-model discussion: query up to three configured providers in parallel.
+- Per-provider live connection test at POST /api/test/{provider}.
+- Health/configuration endpoint at GET /api/health.
+- API credentials remain in Cloudflare Worker Secrets and are never sent to the browser.
+- Request timeout, bounded conversation history, and readable provider error details.
 
-- iPhone Safari-friendly responsive chat UI.
-- Smart Auto mode: tries configured providers in priority order (Groq, DeepSeek, OpenRouter, Gemini).
-- AI Group Discussion mode: asks up to three configured providers in parallel and displays their independent answers.
-- Provider credentials stay server-side in Cloudflare Worker Secrets.
-- Health endpoint: `GET /api/health`.
-- Chat endpoint: `POST /api/chat`.
-- No fake AI responses: if no provider key is configured, the API returns `503 NO_PROVIDER_CONFIGURED`.
+## Supported providers and default models
 
-## Requirements
+| Provider | Secret | Default model |
+|---|---|---|
+| OpenAI GPT | OPENAI_API_KEY | gpt-4o-mini |
+| Google Gemini | GEMINI_API_KEY | gemini-2.0-flash |
+| Groq | GROQ_API_KEY | llama-3.3-70b-versatile |
+| DeepSeek | DEEPSEEK_API_KEY | deepseek-chat |
+| OpenRouter | OPENROUTER_API_KEY | meta-llama/llama-3.3-70b-instruct:free |
 
-- Node.js 20 or newer.
-- A Cloudflare account.
-- At least one provider API key to receive real AI responses. Provider free tiers, availability, and limits are controlled by each provider and may change.
+Provider models and free-tier availability can change. Set optional model overrides as Worker variables when needed.
+
+## Configure Cloudflare Worker secrets
+
+In Cloudflare Dashboard:
+1. Open Workers & Pages and select the KIRA Worker.
+2. Open Settings -> Variables and Secrets.
+3. Add each provider key as a Secret using the exact variable name above.
+4. Save changes and redeploy/restart the Worker if prompted.
+
+Or use Wrangler CLI:
+```bash
+npx wrangler secret put OPENAI_API_KEY
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put GROQ_API_KEY
+npx wrangler secret put DEEPSEEK_API_KEY
+npx wrangler secret put OPENROUTER_API_KEY
+npx wrangler deploy
+```
+Only add providers you actually use. Never paste secret values into source code, GitHub, or public messages.
+
+## API
+
+### GET /api/health
+Returns version and which provider secrets are configured. This does not prove that the upstream provider is reachable or that the account has remaining quota.
+
+### POST /api/chat
+```json
+{
+  "mode": "auto",
+  "provider": "auto",
+  "messages": [
+    { "role": "user", "content": "你好，基拉" }
+  ]
+}
+```
+Use provider IDs openai, gemini, groq, deepseek, or openrouter to select one provider. Use provider=auto for fallback. Set mode=debate for parallel independent answers from up to three configured providers.
+
+### POST /api/test/openai
+Change the final path segment to gemini, groq, deepseek, or openrouter to test a provider. This performs a real upstream API request and may consume provider quota.
 
 ## Local development
 
 ```bash
 npm install
 cp .dev.vars.example .dev.vars
-# Edit .dev.vars and add at least one real API key.
+# Add your own local keys to .dev.vars
 npm run dev
 ```
 
-Never commit `.dev.vars` or real API keys.
+Never commit .dev.vars.
 
-## Deploy to Cloudflare Workers
+## Deployment notes
+The repository change alone does not deploy the Cloudflare Worker. After merging the KIRA V2 branch, make sure the Cloudflare Worker is connected to the main branch or run `npx wrangler deploy`. Then check /api/health and run a provider connection test.
 
-1. Install dependencies: `npm install`
-2. Authenticate: `npx wrangler login`
-3. Set at least one provider secret (example):
-
-```bash
-npx wrangler secret put GROQ_API_KEY
-npx wrangler secret put GEMINI_API_KEY
-npx wrangler secret put OPENROUTER_API_KEY
-npx wrangler secret put DEEPSEEK_API_KEY
-```
-
-Only configure the providers you intend to use. Optional model overrides can be set with `[vars]` in `wrangler.toml` or as environment variables. Do not put secret values in `wrangler.toml`.
-
-4. Run locally: `npx wrangler dev`
-5. Deploy: `npx wrangler deploy`
-
-The deployed Worker URL is shown by Wrangler. Open it in Safari on iPhone.
-
-## API
-
-### GET /api/health
-
-Returns app version and the list of providers for which a secret is configured. This is a configuration check, not a live upstream availability guarantee.
-
-### POST /api/chat
-
-Example:
-
-```json
-{
-  "mode": "auto",
-  "messages": [
-    { "role": "user", "content": "Explain what an API is." }
-  ]
-}
-```
-
-Use `mode: "debate"` for parallel independent answers from up to three configured providers.
-
-## Security and production notes
-
-- API keys are read only from Worker environment secrets and are never returned by the API.
-- The frontend does not store chat history persistently.
-- This starter includes basic request validation and bounded message history, but it is not a complete public multi-tenant production service.
-- Before sharing a public deployment widely, configure Cloudflare rate limiting/WAF rules for `/api/chat`, set usage limits with each AI provider, and monitor logs and billing.
-- Do not expose this Worker as an unrestricted public proxy.
-- Free model tiers and model names may change. Update the model environment variables when a provider retires a model.
-
-## Current V1.0 limitations
-
-- Group Discussion displays separate model answers; it does not yet run a second synthesis round.
-- No account system, persistent chat history, database, billing, or admin dashboard.
-- Provider availability is verified only when a chat request is made.
-- No provider key is included in this repository. Real AI calls require your own provider key(s).
+Before making the service public, configure rate limiting/WAF, monitor provider usage and billing, and restrict abusive traffic. This starter does not include user accounts, persistent chat history, billing, or per-user quotas.
