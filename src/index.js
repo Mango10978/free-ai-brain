@@ -4,6 +4,14 @@ const JSON_HEADERS = {
 };
 
 const PROVIDERS = {
+  openai: {
+    label: "OpenAI GPT",
+    key: "OPENAI_API_KEY",
+    url: "https://api.openai.com/v1/chat/completions",
+    model: "OPENAI_MODEL",
+    defaultModel: "gpt-4o-mini",
+    format: "openai"
+  },
   groq: {
     label: "Groq",
     key: "GROQ_API_KEY",
@@ -190,13 +198,34 @@ export default {
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({
         ok: true,
-        app: "Free AI Brain",
-        version: "1.0.0",
+        app: "基拉 KIRA",
+        version: "KIRA V1.1",
         providers: configuredProviders(env),
         note: configuredProviders(env).length
           ? "Configured providers are listed; live availability is checked when a request is sent."
           : "No provider keys configured. Chat is unavailable until a key is added."
       });
+    }
+
+    if (url.pathname === "/api/test/openai" && request.method === "POST") {
+      if (!env.OPENAI_API_KEY) {
+        return json({
+          ok: false,
+          error: "OpenAI GPT is not configured: OPENAI_API_KEY is missing. Add OPENAI_API_KEY as a Cloudflare Worker secret.",
+          code: "OPENAI_NOT_CONFIGURED"
+        }, 503);
+      }
+      try {
+        const result = await callProvider(
+          "openai",
+          env,
+          [{ role: "user", content: "Reply with a short hello." }],
+          "You are 基拉 KIRA, a helpful assistant. Answer briefly."
+        );
+        return json({ ok: true, provider: result.provider, model: result.model, reply: result.text });
+      } catch (error) {
+        return json({ ok: false, error: String(error?.message || error) }, 502);
+      }
     }
 
     if (url.pathname === "/api/chat" && request.method === "POST") {
