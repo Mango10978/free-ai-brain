@@ -56,7 +56,7 @@ async function responseData(response){
 async function health(){
  $("status").textContent="正在检查…";
  try{
-  const data=await responseData(await fetchTimed("/api/health",{cache:"no-store"},12000));
+  const data=await responseData(await fetchTimed("/api/health",{cache:"no-store"},6000));
   providers=Array.isArray(data.providers)?data.providers:[];
   $("status").textContent=providers.length+" 个模型已配置 · "+data.version;
   $("providers").replaceChildren();
