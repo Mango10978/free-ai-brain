@@ -17,7 +17,7 @@ KIRA is a mobile-friendly multi-provider AI workspace built on Cloudflare Worker
 | Provider | Secret | Default model |
 |---|---|---|
 | OpenAI GPT | OPENAI_API_KEY | gpt-4o-mini |
-| Google Gemini | GEMINI_API_KEY | gemini-2.0-flash |
+| Google Gemini | GEMINI_API_KEY | gemini-3.8-flash |
 | Groq | GROQ_API_KEY | llama-3.3-70b-versatile |
 | DeepSeek | DEEPSEEK_API_KEY | deepseek-chat |
 | OpenRouter | OPENROUTER_API_KEY | meta-llama/llama-3.3-70b-instruct:free |
