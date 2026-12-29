@@ -1,6 +1,9 @@
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store"
+  "cache-control": "no-store",
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "Authorization, Content-Type"
 };
 
 const PROVIDERS = {
@@ -298,15 +301,132 @@ async function testProvider(id, env) {
   }
 }
 
-export default {
+
+async function handleOpenAICompatible(request, env) {
+  const apiKey = env.KIRA_API_KEY;
+  if (!apiKey) {
+    return json({
+      error: { message: "KIRA_API_KEY 尚未配置。请在 Cloudflare Worker Secrets 中添加访问密钥。", type: "server_error", code: "API_KEY_NOT_CONFIGURED" }
+    }, 503);
+  }
+
+  const authorization = request.headers.get("authorization") || "";
+  if (authorization !== "Bearer " + apiKey) {
+    return json({
+      error: { message: "无效的 API Key。请使用 KIRA_API_KEY 作为 Bearer Token。", type: "authentication_error", code: "INVALID_API_KEY" }
+    }, 401);
+  }
+
+  const url = new URL(request.url);
+  if (request.method === "GET" && url.pathname === "/v1/models") {
+    const configured = configuredProviders(env);
+    const data = [{ id: "kira-auto", object: "model", owned_by: "kira" }]
+      .concat(configured.map(function (item) {
+        return { id: item.id, object: "model", owned_by: "kira", name: item.name, upstream_model: item.model };
+      }));
+    return json({ object: "list", data: data });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ error: { message: "请求内容不是有效 JSON。", type: "invalid_request_error" } }, 400);
+  }
+
+  if (body.stream === true) {
+    return json({ error: { message: "当前 KIRA API 暂不支持 stream=true，请关闭流式输出。", type: "invalid_request_error", code: "STREAM_NOT_SUPPORTED" } }, 400);
+  }
+
+  const source = Array.isArray(body.messages) ? body.messages : [];
+  const systemMessage = source.find(function (item) {
+    return item && item.role === "system" && typeof item.content === "string";
+  });
+  const messages = source.filter(function (item) {
+    return item && (item.role === "user" || item.role === "assistant") &&
+      typeof item.content === "string" && item.content.trim();
+  }).slice(-20).map(function (item) {
+    return { role: item.role, content: item.content.slice(0, 10000) };
+  });
+
+  const model = typeof body.model === "string" ? body.model : "kira-auto";
+  let provider = typeof body.provider === "string" ? body.provider : "auto";
+  if (provider === "auto" && Object.prototype.hasOwnProperty.call(PROVIDERS, model)) {
+    provider = model;
+  }
+  if (provider === "auto" && model !== "kira-auto") {
+    Object.keys(PROVIDERS).some(function (id) {
+      const configuredModel = env[PROVIDERS[id].model] || PROVIDERS[id].defaultModel;
+      if (configuredModel === model) {
+        provider = id;
+        return true;
+      }
+      return false;
+    });
+  }
+
+  const internalRequest = new Request("https://kira.internal/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      mode: "auto",
+      provider: provider,
+      systemPrompt: systemMessage ? systemMessage.content : undefined,
+      messages: messages
+    })
+  });
+  const upstream = await handleChat(internalRequest, env);
+  const result = await upstream.json().catch(function () { return {}; });
+  if (!upstream.ok) {
+    return json({
+      error: {
+        message: result.error || "KIRA 模型调用失败。",
+        type: "api_error",
+        code: result.code || "UPSTREAM_ERROR",
+        details: result.details || []
+      }
+    }, upstream.status);
+  }
+
+  return json({
+    id: "chatcmpl-kira-" + Date.now(),
+    object: "chat.completion",
+    created: Math.floor(Date.now() / 1000),
+    model: result.model || model,
+    choices: [{
+      index: 0,
+      message: { role: "assistant", content: result.text || "" },
+      finish_reason: "stop"
+    }],
+    usage: null,
+    kira: {
+      provider: result.provider,
+      provider_id: result.providerId,
+      fallback: result.fallback || []
+    }
+  });
+}
+\nexport default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: JSON_HEADERS });
+    }
+    if ((request.method === "GET" || request.method === "POST") &&
+        (url.pathname === "/v1/models" || url.pathname === "/v1/chat/completions")) {
+      if (url.pathname === "/v1/models" && request.method === "GET") {
+        return handleOpenAICompatible(request, env);
+      }
+      if (url.pathname === "/v1/chat/completions" && request.method === "POST") {
+        return handleOpenAICompatible(request, env);
+      }
+    }
     if (request.method === "GET" && url.pathname === "/api/health") {
       const providers = configuredProviders(env);
       return json({
         ok: true,
         app: "基拉 KIRA",
-        version: "KIRA V2.0",
+        version: "KIRA V2.2",
         providers: providers,
         capabilities: ["auto-fallback", "provider-selection", "group-discussion", "provider-test"],
         note: providers.length
